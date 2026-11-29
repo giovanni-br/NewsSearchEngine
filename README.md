@@ -100,7 +100,14 @@ The paired difference is **+0.039 [+0.003, +0.077]**. The blend settings were ch
 ## Known limitations / next steps
 
 - **RRF:** fusing BM25 with a dense retriever (`bge-small`, k ∈ {10, 30, 60, 100}) is deferred (ADR-003).
-- **Freshness:** dates are only accurate to the day, and the keyword router misses implicit temporal intent. Dev temporal queries could only have ages of 0–1 days (ADR-024).
+- **Freshness evaluation** (ADR-024):
+  - **Partly circular.** The time-aware judge's rubric rewards recency (2 = relevant *and* the latest state), so a recency boost scoring well on it is partly built in. The +0.039 test gain shows the blend matches a freshness-aware definition of relevance, not that users prefer it. Fresh@10 is judge-free but measures what the blend optimises. nDCG rose rather than fell, which suggests relevance was kept.
+  - **Dev barely separates half-lives.** Dev queries have as_of = Mar 3 and the corpus starts Mar 2, so dev articles are only 0–1 days old, while test allows up to 4.
+  - **Small samples.** 20 queries per temporal split, and 6 blend configs tried on dev, so the dev numbers are optimistic.
+  - **Hand-picked parts.** The grid values (α ∈ {0.8, 0.6, 0.4}, half-life ∈ {1, 2} days) are judgement calls, and relevance is min-max scaled per query, so α is relative within each query. The router's term list was adjusted on false positives in the 140 non-temporal queries. "Developing story" is defined lexically (≥ 2 earlier articles close on BM25 of the title).
+  - **Topic concentration.** About 7 of the 20 dev temporal queries are about the Iran–Israel war.
+  - **Coarse signal.** `publish_date` has day granularity, and the keyword router misses implicit temporal intent (e.g. "Iran ceasefire talks").
+  - **Next steps:** a larger temporal slice spread over more days, human labels for the time-aware judge, and tuning the half-life on data with a wider age spread.
 - **Near-duplicates:** detection is deferred. Syndicated variants still crowd the top 10.
 - **English only,** for 5 days of news.
 - **Judge quality:** on 30 human-labelled pairs, the blind result is 77% binary agreement and quadratic kappa 0.55 [0.28, 0.76]. After the human reconciled their own labelling errors (not blind) it is 93% and 0.84. The remaining disagreements are the judge being stricter, at the level of the specific aspect rather than the topic (ADR-022).
