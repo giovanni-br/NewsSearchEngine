@@ -1,0 +1,62 @@
+[project]
+name = "newssearch"
+version = "0.1.0"
+description = "News search engine: ingest, index, retrieve, rerank, api, eval."
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "anthropic==2.14.0",
+    "bm25s==0.2.13",
+    "duckdb==1.4.1",
+    "fastapi==0.115.6",
+    "flashrank==0.2.10",
+    "numpy==2.2.6",
+    "pyarrow==18.1.0",
+    "pydantic==2.10.4",
+    "pystemmer==2.2.0.3",
+    "uvicorn==0.34.0",
+]
+
+[dependency-groups]
+dev = [
+    "pytest==8.3.4",
+    "ruff==0.8.4",
+    "mypy==1.14.1",
+    "httpx==0.28.1",
+]
+
+[build-system]
+requires = ["hatchling==1.27.0"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/newssearch"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "SIM"]
+
+[tool.mypy]
+strict = true
+files = ["src", "tests"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[[tool.mypy.overrides]]
+module = ["pyarrow", "pyarrow.*"]
+ignore_missing_imports = true
+
+[[tool.mypy.overrides]]
+module = ["bm25s", "bm25s.*", "Stemmer"]
+ignore_missing_imports = true
+
+[[tool.mypy.overrides]]
+module = ["flashrank", "flashrank.*"]
+ignore_missing_imports = true
+
+[[tool.mypy.overrides]]
+module = ["onnxruntime", "onnxruntime.*"]
+ignore_missing_imports = true

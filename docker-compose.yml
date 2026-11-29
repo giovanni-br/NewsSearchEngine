@@ -1,0 +1,35 @@
+# docker compose run --rm ingest   # one-shot job: select -> clean -> dedup -> index
+# docker compose up -d api         # serves /v1/search and /health on :8000
+# The API refuses to start if the index is missing or was built from another corpus.
+x-image: &image
+  image: newssearch:${GIT_SHA:-dev}
+  build:
+    context: .
+    target: runtime
+    args:
+      GIT_SHA: ${GIT_SHA:-dev}
+
+services:
+  ingest:
+    <<: *image
+    command: ["sh", "-c", "python -m newssearch.ingest all && python -m newssearch.index"]
+    env_file: [config/frozen.env]
+    environment:
+      NEWS_DATA_DIR: /data
+    volumes:
+      - news-data:/data
+    restart: "no"
+    profiles: ["jobs"]  # not started by `up`; run explicitly
+
+  api:
+    <<: *image
+    env_file: [config/frozen.env]  # frozen settings (ADR-021); no secrets needed at runtime
+    environment:
+      NEWS_DATA_DIR: /data
+    volumes:
+      - news-data:/data:ro
+    ports:
+      - "8000:8000"
+
+volumes:
+  news-data:

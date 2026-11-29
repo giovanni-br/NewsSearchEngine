@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Judge Check Review</title>
+<style>
+:root {
+  --bg: #f7f7f5; --panel: #ffffff; --ink: #1d1d1b; --muted: #6b6b66; --line: #e3e2dc;
+  --accent: #2f5bd3; --mark: #fff0a8; --g2: #1f8a4c; --g1: #b7791f; --g0: #b3412e;
+  --chip: #efeee9;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #161615; --panel: #1f1f1d; --ink: #ecebe6; --muted: #a09f98; --line: #34332f;
+    --accent: #7c9cff; --mark: #5a4b12; --g2: #4cc285; --g1: #e2a948; --g0: #ef7a66;
+    --chip: #2a2a27;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #161615; --panel: #1f1f1d; --ink: #ecebe6; --muted: #a09f98; --line: #34332f;
+  --accent: #7c9cff; --mark: #5a4b12; --g2: #4cc285; --g1: #e2a948; --g0: #ef7a66;
+  --chip: #2a2a27;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink);
+  font: 16px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+.wrap { max-width: 1100px; margin: 0 auto; padding: 20px 16px 48px; }
+header { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; }
+h1 { font-size: 20px; margin: 0; }
+.muted { color: var(--muted); }
+.bar { height: 6px; background: var(--line); border-radius: 3px; overflow: hidden; margin: 12px 0 18px; }
+.bar > div { height: 100%; background: var(--accent); width: 0; transition: width .2s; }
+.layout { display: grid; grid-template-columns: 1fr 300px; gap: 18px; }
+@media (max-width: 860px) { .layout { grid-template-columns: 1fr; } }
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 18px; }
+.query { font-size: 22px; font-weight: 650; margin: 4px 0 14px; }
+.label { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+.title { font-size: 18px; font-weight: 600; margin: 4px 0 10px; }
+.text { white-space: pre-wrap; max-height: 52vh; overflow: auto; padding-right: 6px; }
+mark { background: var(--mark); color: inherit; border-radius: 2px; padding: 0 1px; }
+.grades { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 14px 0 10px; }
+.grades button { font: inherit; font-weight: 650; padding: 12px 6px; border-radius: 8px; cursor: pointer;
+  border: 2px solid var(--line); background: var(--chip); color: var(--ink); }
+.grades button[data-g="2"].on { border-color: var(--g2); color: var(--g2); }
+.grades button[data-g="1"].on { border-color: var(--g1); color: var(--g1); }
+.grades button[data-g="0"].on { border-color: var(--g0); color: var(--g0); }
+textarea { width: 100%; min-height: 70px; font: inherit; padding: 8px; border-radius: 8px;
+  border: 1px solid var(--line); background: var(--bg); color: var(--ink); }
+.nav { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
+.btn { font: inherit; padding: 8px 12px; border-radius: 8px; border: 1px solid var(--line);
+  background: var(--chip); color: var(--ink); cursor: pointer; }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+.rubric dt { font-weight: 650; margin-top: 10px; }
+.rubric dd { margin: 2px 0 0; color: var(--muted); font-size: 14px; }
+.dots { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 14px; }
+.dots button { width: 30px; height: 30px; border-radius: 6px; border: 1px solid var(--line);
+  background: var(--chip); color: var(--ink); font-size: 12px; cursor: pointer; }
+.dots button.cur { outline: 2px solid var(--accent); }
+.dots button.d2 { background: var(--g2); color: #fff; border-color: var(--g2); }
+.dots button.d1 { background: var(--g1); color: #fff; border-color: var(--g1); }
+.dots button.d0 { background: var(--g0); color: #fff; border-color: var(--g0); }
+kbd { font-size: 12px; border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 4px;
+  padding: 0 5px; background: var(--chip); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>Judge check: grade 30 query–article pairs</h1>
+      <div class="muted">Blind review: the LLM judge's grades are not on this page.</div>
+    </div>
+    <div class="nav">
+      <button class="btn" id="theme" title="toggle theme">Theme</button>
+      <button class="btn primary" id="export">Export CSV</button>
+    </div>
+  </header>
+  <div class="bar"><div id="progress"></div></div>
+  <div class="layout">
+    <main class="panel">
+      <div class="label"><span id="pid"></span> · query</div>
+      <div class="query" id="query"></div>
+      <div class="label">article (exactly what the judge saw)</div>
+      <div class="title" id="title"></div>
+      <div class="text" id="text"></div>
+    </main>
+    <aside class="panel">
+      <div class="label">your grade</div>
+      <div class="grades">
+        <button data-g="2">2 · high</button>
+        <button data-g="1">1 · partial</button>
+        <button data-g="0">0 · not</button>
+      </div>
+      <div class="label">notes (optional)</div>
+      <textarea id="notes" placeholder="why, if unsure"></textarea>
+      <div class="nav">
+        <button class="btn" id="prev">← Prev</button>
+        <button class="btn" id="next">Next →</button>
+        <button class="btn" id="nextTodo">Next ungraded</button>
+      </div>
+      <div class="dots" id="dots"></div>
+      <dl class="rubric">
+        <dt>2 · highly relevant</dt><dd>Mainly about what the query asks; would satisfy the searcher.</dd>
+        <dt>1 · partially relevant</dt><dd>Closely related story, or covers the topic only in part / in passing.</dd>
+        <dt>0 · not relevant</dt><dd>Different story or topic, or only shares a few words.</dd>
+      </dl>
+      <p class="muted" style="font-size:13px">Keys: <kbd>2</kbd> <kbd>1</kbd> <kbd>0</kbd> grade ·
+        <kbd>←</kbd> <kbd>→</kbd> move · <kbd>n</kbd> notes · <kbd>Esc</kbd> leave notes.
+        Grade each article on its own; don't compare.</p>
+      <p class="muted" style="font-size:13px" id="status"></p>
+    </aside>
+  </div>
+</div>
+<script type="application/json" id="data">__DATA__</script>
+<script>
+const PAIRS = JSON.parse(document.getElementById("data").textContent);
+const KEY = "judge-check-v1";
+let state = {};
+try { state = JSON.parse(localStorage.getItem(KEY) || "{}"); } catch (e) { state = {}; }
+let i = 0;
+const $ = (id) => document.getElementById(id);
+const STOP = new Set("a an the of in on at to for and or with as by from is are was were be has have had what who why how when where which did does do will can after over amid this that its it".split(" "));
+
+function save() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} }
+function esc(s) { return s.replace(/[&<>"]/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])); }
+function highlight(text, query) {
+  const terms = [...new Set((query.toLowerCase().match(/[\p{L}\p{N}]{3,}/gu) || []).filter((t) => !STOP.has(t)))];
+  let html = esc(text);
+  if (!terms.length) return html;
+  const re = new RegExp("\\b(" + terms.map((t) => t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|") + ")\\w*", "giu");
+  return html.replace(re, "<mark>$&</mark>");
+}
+function render() {
+  const p = PAIRS[i], s = state[p.pair_id] || {};
+  $("pid").textContent = `${p.pair_id} (${i + 1}/${PAIRS.length})`;
+  $("query").textContent = p.query;
+  $("title").innerHTML = highlight(p.title, p.query);
+  $("text").innerHTML = highlight(p.text, p.query);
+  $("text").scrollTop = 0;
+  document.querySelectorAll(".grades button").forEach((b) => b.classList.toggle("on", s.grade === b.dataset.g));
+  $("notes").value = s.notes || "";
+  const done = PAIRS.filter((q) => (state[q.pair_id] || {}).grade !== undefined).length;
+  $("progress").style.width = (100 * done / PAIRS.length) + "%";
+  $("status").textContent = `${done} of ${PAIRS.length} graded` + (done === PAIRS.length ? " · ready to export" : "");
+  $("dots").innerHTML = PAIRS.map((q, k) => {
+    const g = (state[q.pair_id] || {}).grade;
+    return `<button data-k="${k}" class="${k === i ? "cur" : ""} ${g !== undefined ? "d" + g : ""}">${k + 1}</button>`;
+  }).join("");
+}
+function grade(g) { const id = PAIRS[i].pair_id; state[id] = {...(state[id] || {}), grade: g}; save(); render(); setTimeout(() => move(1), 150); }
+function move(d) { i = Math.max(0, Math.min(PAIRS.length - 1, i + d)); render(); }
+document.querySelectorAll(".grades button").forEach((b) => b.onclick = () => grade(b.dataset.g));
+$("prev").onclick = () => move(-1);
+$("next").onclick = () => move(1);
+$("nextTodo").onclick = () => { const k = PAIRS.findIndex((q) => (state[q.pair_id] || {}).grade === undefined); if (k >= 0) { i = k; render(); } };
+$("dots").onclick = (e) => { const k = e.target.dataset.k; if (k !== undefined) { i = +k; render(); } };
+$("notes").oninput = (e) => { const id = PAIRS[i].pair_id; state[id] = {...(state[id] || {}), notes: e.target.value}; save(); };
+document.addEventListener("keydown", (e) => {
+  if (e.target.tagName === "TEXTAREA") { if (e.key === "Escape") e.target.blur(); return; }
+  if (["0", "1", "2"].includes(e.key)) grade(e.key);
+  else if (e.key === "ArrowRight") move(1);
+  else if (e.key === "ArrowLeft") move(-1);
+  else if (e.key === "n") { e.preventDefault(); $("notes").focus(); }
+});
+$("theme").onclick = () => {
+  const cur = document.documentElement.dataset.theme || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+  document.documentElement.dataset.theme = cur === "dark" ? "light" : "dark";
+};
+function csvCell(v) { v = String(v ?? ""); return /[",\n\r]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }
+$("export").onclick = () => {
+  const cols = ["pair_id", "query", "title", "text", "your_grade", "notes"];
+  const lines = [cols.join(",")].concat(PAIRS.map((p) => {
+    const s = state[p.pair_id] || {};
+    return [p.pair_id, p.query, p.title, p.text, s.grade ?? "", s.notes ?? ""].map(csvCell).join(",");
+  }));
+  const blob = new Blob([lines.join("\r\n") + "\r\n"], {type: "text/csv"});
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob); a.download = "label_sheet_graded.csv"; a.click();
+  URL.revokeObjectURL(a.href);
+};
+render();
+</script>
+</body>
+</html>

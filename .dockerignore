@@ -1,0 +1,9 @@
+# Allowlist: only what the image needs. Secrets (.env, .aws), data, models, caches stay out.
+*
+!pyproject.toml
+!uv.lock
+!src/
+!tests/
+!README.md
+**/__pycache__
+**/*.pyc
