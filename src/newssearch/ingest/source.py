@@ -60,5 +60,6 @@ def select_articles(cfg: IngestConfig, out: Path) -> int:
     con.sql(_SELECT_SQL, params=params).write_parquet(str(tmp), compression="zstd")
     tmp.replace(out)  # atomic: a crashed run never leaves a half-written file
     row = con.execute("SELECT count(*) FROM read_parquet(?)", [str(out)]).fetchone()
-    assert row is not None
+    if row is None:
+        raise RuntimeError(f"could not count rows in {out}")
     return int(row[0])

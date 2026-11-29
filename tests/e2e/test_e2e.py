@@ -48,6 +48,7 @@ def test_health(client: TestClient) -> None:
     body = r.json()
     assert body["docs"] == len(expected("kept"))
     assert body["bm25"]["k1"] == 1.5 and body["bm25"]["b"] == 0.75
+    assert body["version"] and "git_sha" in body
 
 
 def test_search_returns_relevant_article_with_snippet(client: TestClient) -> None:

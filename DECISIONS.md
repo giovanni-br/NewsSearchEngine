@@ -368,3 +368,18 @@ Format: proposed / decided / why / result.
   - 121 tests pass (unit + e2e + smoke).
   - Gated coverage is 98%; `freshness.py` and `temporal.py` are at 100%.
   - The remaining misses are the FlashRank build branch, covered only inside the Docker image by the baked-model e2e test.
+
+## ADR-026 — Code review fixes and README restructure
+- **Proposed** (user): review the code for critical logic problems and good practice, and make the project more professional.
+- **Findings and fixes** (each with a regression test in `tests/unit/test_review_fixes.py`):
+  1. **Rerank cost depended on k.** `head = hits[:max(rerank_depth, k)]`, so `k = 50` reranked 50 docs (about 2.5× latency, and it silently broke the frozen depth 20). The head is now fixed at `rerank_depth`, the BM25 tail is appended, and the freshness blend applies to the head only.
+  2. **The LLM budget was not shared across processes.** Each process read the spend once at startup; two concurrent judge runs had happened (ADR-021). The guard now re-reads the shared SQLite ledger before every uncached call.
+  3. **`assert` used for control flow / data checks** (`service.py`, `temporal_eval.py`, `source.py`). These are stripped under `python -O`. Replaced with explicit checks that raise.
+  4. **No config validation.** `ServiceConfig` now rejects depths < 1, rerank depth > retrieve depth, concurrency < 1 and negative waits. `service_config()` rejects a timeout ≤ 0, and a timeout ≤ the minimum rerank budget when a reranker is on (it would never run).
+- **Polish:**
+  - The `score` semantics are documented (ordering within one response only).
+  - `/health` reports the API version and `GIT_SHA`.
+  - One log line per search, recording query length, never query text.
+- **Checked and not a problem:** FlashRank `rerank()` is safe with 2 concurrent slots. It only calls `tokenizer.encode_batch` and `session.run`; tokenizer settings are fixed at init.
+- **README:** a results summary up front and three Mermaid diagrams (architecture, query flow, evaluation protocol), validated with the Mermaid 11.4.1 parser against a deliberately broken control diagram. Also an API reference, a configuration table and the project layout.
+- **Result:** 129 tests pass. Gated coverage is 98%. Ruff and strict mypy are clean.

@@ -15,7 +15,7 @@ from fastapi import FastAPI, HTTPException, Request
 from starlette.concurrency import run_in_threadpool
 
 from newssearch.api.schemas import Health, SearchRequest, SearchResponse
-from newssearch.api.service import SearchService, ServiceConfig
+from newssearch.api.service import MIN_RERANK_BUDGET_S, SearchService, ServiceConfig
 from newssearch.index.bm25 import BM25Index, file_sha256
 from newssearch.index.docstore import DocStore
 from newssearch.rerank.base import IdentityReranker, Reranker
@@ -73,8 +73,18 @@ def build_reranker(s: ApiSettings) -> Reranker:
     raise ValueError(f"unknown reranker {s.reranker!r}")
 
 
+API_VERSION = "0.2.0"
+
+
 def service_config(s: ApiSettings) -> ServiceConfig:
     """Settings -> pipeline config (pure; regression-tested against config/frozen.env)."""
+    if s.timeout_s <= 0:
+        raise ValueError("NEWS_REQUEST_TIMEOUT_S must be > 0")
+    if s.reranker != "none" and s.timeout_s <= MIN_RERANK_BUDGET_S:
+        raise ValueError(
+            f"timeout {s.timeout_s}s <= min rerank budget {MIN_RERANK_BUDGET_S}s: "
+            "the reranker would never run"
+        )
     return ServiceConfig(
         s.retrieve_depth,
         s.rerank_depth,
@@ -105,7 +115,7 @@ def create_app(settings: ApiSettings | None = None) -> FastAPI:
         app.state.service = build_service(settings)
         yield
 
-    app = FastAPI(title="News Search", version="0.1.0", lifespan=lifespan)
+    app = FastAPI(title="News Search", version=API_VERSION, lifespan=lifespan)
 
     def _service(request: Request) -> SearchService:
         svc: SearchService = request.app.state.service
@@ -117,6 +127,8 @@ def create_app(settings: ApiSettings | None = None) -> FastAPI:
         index = svc.retriever.index if isinstance(svc.retriever, BM25Retriever) else None
         return Health(
             status="ok",
+            version=API_VERSION,
+            git_sha=os.environ.get("GIT_SHA", "unknown"),
             docs=len(svc.store),
             corpus_sha256=svc.corpus_sha256,
             retriever=svc.retriever.name,

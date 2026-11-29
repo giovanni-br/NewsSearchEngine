@@ -36,7 +36,10 @@ class SearchResult(BaseModel):
     url: str
     source: str
     published_at: date
-    score: float
+    score: float = Field(
+        description="ranking score; only meaningful for ordering within this response "
+        "(reranker, BM25 or blended scale depending on reranked / freshness_applied)"
+    )
     snippet: str
 
 
@@ -59,6 +62,8 @@ class SearchResponse(BaseModel):
 
 class Health(BaseModel):
     status: str
+    version: str
+    git_sha: str
     docs: int
     corpus_sha256: str | None
     retriever: str

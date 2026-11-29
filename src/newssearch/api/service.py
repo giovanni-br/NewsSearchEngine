@@ -19,6 +19,8 @@ from newssearch.retrieve.temporal import has_temporal_intent
 
 logger = logging.getLogger(__name__)
 
+MIN_RERANK_BUDGET_S = 0.6  # skip reranking when less time than this is left
+
 
 @dataclass(frozen=True, slots=True)
 class ServiceConfig:
@@ -26,8 +28,18 @@ class ServiceConfig:
     rerank_depth: int = 20
     rerank_concurrency: int = 2  # max reranks in flight (ADR-020)
     rerank_queue_wait_s: float = 0.3  # wait this long for a slot, else serve BM25 order
-    min_rerank_budget_s: float = 0.6  # skip reranking when less time than this is left
+    min_rerank_budget_s: float = MIN_RERANK_BUDGET_S
     freshness: FreshnessConfig = FreshnessConfig()  # alpha = 1.0 means off (ADR-024)
+
+    def __post_init__(self) -> None:
+        if self.retrieve_depth < 1 or self.rerank_depth < 1:
+            raise ValueError("retrieve_depth and rerank_depth must be >= 1")
+        if self.rerank_depth > self.retrieve_depth:
+            raise ValueError("rerank_depth cannot exceed retrieve_depth")
+        if self.rerank_concurrency < 1:
+            raise ValueError("rerank_concurrency must be >= 1 (use reranker=none to disable)")
+        if self.rerank_queue_wait_s < 0 or self.min_rerank_budget_s < 0:
+            raise ValueError("rerank_queue_wait_s and min_rerank_budget_s must be >= 0")
 
 
 class SearchService:
@@ -82,24 +94,37 @@ class SearchService:
         filters = SearchFilters(date_from=req.date_from, date_to=date_to)
         depth = max(self.cfg.retrieve_depth, req.k)
         hits = self.retriever.retrieve(req.query, depth, filters)
-        head = hits[: max(self.cfg.rerank_depth, req.k)]
-        docs = [self.store.get(h.doc_id) for h in head]
-        reranked, did_rerank = self._rerank_or_fallback(req.query, head, docs, deadline)
-        by_id = {d.doc_id: d for d in docs}
+        # Rerank (and blend) a fixed-size head only, whatever k is: cost and behaviour
+        # must not depend on k (frozen config: depth 20). Ranks below keep BM25 order.
+        head, tail = hits[: self.cfg.rerank_depth], hits[self.cfg.rerank_depth :]
+        head_docs = [self.store.get(h.doc_id) for h in head]
+        reranked, did_rerank = self._rerank_or_fallback(req.query, head, head_docs, deadline)
         fresh = (
             as_of is not None
             and self.cfg.freshness.alpha < 1.0
             and has_temporal_intent(req.query)
             and bool(reranked)
         )
-        if fresh:
-            assert as_of is not None
+        if fresh and as_of is not None:  # `as_of` check narrows the type for mypy
+            by_head = {d.doc_id: d for d in head_docs}
             reranked = blend(
                 reranked,
-                [to_day(by_id[h.doc_id].publish_date) for h in reranked],
+                [to_day(by_head[h.doc_id].publish_date) for h in reranked],
                 to_day(as_of),
                 self.cfg.freshness,
             )
+        ranked = (reranked + tail)[: req.k]
+        by_id = {d.doc_id: d for d in head_docs}
+        by_id.update({h.doc_id: self.store.get(h.doc_id) for h in ranked if h.doc_id not in by_id})
+        logger.info(
+            "search k=%d query_chars=%d results=%d reranked=%s fresh=%s took_ms=%.1f",
+            req.k,
+            len(req.query),
+            len(ranked),
+            did_rerank,
+            fresh,
+            (time.perf_counter() - t0) * 1000,
+        )
         results = [
             SearchResult(
                 rank=i + 1,
@@ -111,7 +136,7 @@ class SearchService:
                 score=h.score,
                 snippet=make_snippet(req.query, by_id[h.doc_id].text),
             )
-            for i, h in enumerate(reranked[: req.k])
+            for i, h in enumerate(ranked)
         ]
         return SearchResponse(
             query=req.query,

@@ -192,7 +192,8 @@ def judge(data_dir: Path, split: str) -> None:
         for group in groups(shuffled(qid, pool[qid]), GROUP_SIZE):
             docs = [store.get(d) for d in group]
             for d in docs:
-                assert d.publish_date <= date.fromisoformat(q["as_of"]), "future doc in pool"
+                if d.publish_date > date.fromisoformat(q["as_of"]):
+                    raise ValueError(f"{qid}: pool contains {d.doc_id} published after as_of")
             j = llm.structured(
                 model=JUDGE_MODEL,
                 prompt_version=PROMPT_VERSION,

@@ -69,6 +69,9 @@ class LLMClient:
             self.hits += 1
             return schema.model_validate(cached)
 
+        # Re-read the shared ledger first: other processes may be spending the same
+        # budget concurrently (the cache DB is the single source of truth for spend).
+        self.guard.spent_usd = max(self.guard.spent_usd, self.cache.total_cost_usd())
         # Conservative input estimate (~3 chars/token) + full max_tokens as worst case.
         self.guard.check(model, (len(system) + len(user)) // 3 + 50, max_tokens)
         resp = self.client.messages.parse(
