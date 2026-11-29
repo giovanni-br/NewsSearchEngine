@@ -1,0 +1,61 @@
+{
+ "health": {
+  "status": "ok",
+  "docs": 275723,
+  "corpus_sha256": "2732fd28c5b7957669537defb8b3a610d073477bf73f5d9183b7f69dfc065a33",
+  "retriever": "bm25",
+  "reranker": "none",
+  "bm25": {
+   "k1": 1.5,
+   "b": 0.75,
+   "title_boost": 2,
+   "stem": true
+  }
+ },
+ "k": 10,
+ "client_timeout_s": 10.0,
+ "levels": [
+  {
+   "concurrency": 1,
+   "requests": 400,
+   "outcomes": {
+    "ok": 400
+   },
+   "timeout_rate": 0.0,
+   "error_rate": 0.0,
+   "throughput_rps": 178.54,
+   "p50_ms": 5.5,
+   "p95_ms": 7.3,
+   "mean_ms": 5.6,
+   "wall_s": 2.2
+  },
+  {
+   "concurrency": 4,
+   "requests": 400,
+   "outcomes": {
+    "ok": 400
+   },
+   "timeout_rate": 0.0,
+   "error_rate": 0.0,
+   "throughput_rps": 213.03,
+   "p50_ms": 18.3,
+   "p95_ms": 27.4,
+   "mean_ms": 18.7,
+   "wall_s": 1.9
+  },
+  {
+   "concurrency": 8,
+   "requests": 400,
+   "outcomes": {
+    "ok": 400
+   },
+   "timeout_rate": 0.0,
+   "error_rate": 0.0,
+   "throughput_rps": 187.86,
+   "p50_ms": 41.2,
+   "p95_ms": 63.3,
+   "mean_ms": 42.3,
+   "wall_s": 2.1
+  }
+ ]
+}

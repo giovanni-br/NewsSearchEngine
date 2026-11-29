@@ -1,0 +1,30 @@
+{
+ "0": {
+  "query": "homeless man attacked with fire inside Penn Station New York",
+  "source_doc_id": "<urn:uuid:9b87105d-4a22-45c1-b830-17b74531cbde>",
+  "source_publish_date": "2026-03-03",
+  "title": "NYC homeless man sleeping inside Penn Station set on fire by 3 young men",
+  "host": "www.spokesman.com"
+ },
+ "9": {
+  "query": "X xAI debt repayment",
+  "source_doc_id": "<urn:uuid:f0f0be31-d2d9-4302-89fb-eb69be8e9a86>",
+  "source_publish_date": "2026-03-03",
+  "title": "Musk’s X and xAI to repay $17.5bn debt",
+  "host": "www.thenews.com.pk"
+ },
+ "19": {
+  "query": "Blumarine fashion show diva collection David Koma",
+  "source_doc_id": "<urn:uuid:ca5d7138-f6b9-4718-868e-5607bef200d9>",
+  "source_publish_date": "2026-03-03",
+  "title": "Blumarine Fall/Winter 2026 by David Koma Reimagines the Myth of the Diva",
+  "host": "resident.com"
+ },
+ "38": {
+  "query": "Kuwait shoots down US fighter jets friendly fire",
+  "source_doc_id": "<urn:uuid:cbd26176-755c-4b2c-b042-bf73a1cf31fd>",
+  "source_publish_date": "2026-03-02",
+  "title": "Kuwait air defence shoot down three U.S. war jet - TheGuildNG",
+  "host": "theguildng.com"
+ }
+}

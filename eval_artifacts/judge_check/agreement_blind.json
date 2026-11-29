@@ -1,0 +1,123 @@
+{
+ "n_labeled": 30,
+ "exact_agreement": 0.5333333333333333,
+ "binary_agreement": 0.7666666666666667,
+ "quadratic_kappa": 0.5454545454545454,
+ "confusion_rows_human_2_1_0_cols_judge_2_1_0": [
+  [
+   9,
+   6,
+   2
+  ],
+  [
+   1,
+   2,
+   3
+  ],
+  [
+   0,
+   2,
+   5
+  ]
+ ],
+ "disagreements": [
+  {
+   "pair_id": "p02",
+   "query": "Trey Hendrickson free agency Panthers defensive end",
+   "title": "3 perfect Trey Hendrickson destinations after Bengals pass on franchise tag",
+   "human": 2,
+   "judge": 1
+  },
+  {
+   "pair_id": "p03",
+   "query": "engineers simulate famous guitarist's amplifier and effects pedal sound system",
+   "title": "“Six highly collectible amplifiers valued at more than most homes are worth”: Looking for the holy grail tube tones of Joe Bonamassa, John Mayer, Carlos Santana and Robben Ford? IK Multimedia just put $300,000 of Dumble mojo into a Tonex One mini pedal",
+   "human": 2,
+   "judge": 1
+  },
+  {
+   "pair_id": "p06",
+   "query": "how might interdisciplinary degree programs affect employment prospects and economic development in African nations?",
+   "title": "Trump Targets 'Hostile' Spain and UK: How It Affects African Development Goals | panapress.org",
+   "human": 1,
+   "judge": 0
+  },
+  {
+   "pair_id": "p10",
+   "query": "how does suggesting a spouse quit work to become a full-time parent affect the relationship",
+   "title": "“I Messed Up”: Man Convinced Wife’s Life Would Be Harder Without Him, But It’s The Other Way Around",
+   "human": 0,
+   "judge": 1
+  },
+  {
+   "pair_id": "p11",
+   "query": "Why does a law prevent armed self-defense in bars despite allowing concealed carry elsewhere?",
+   "title": "Florida AG moving toward civil enforcement against City of Jacksonville over list of gun owners",
+   "human": 2,
+   "judge": 0
+  },
+  {
+   "pair_id": "p13",
+   "query": "What fraud allegations does Rajpal Yadav face and why did he surrender?",
+   "title": "Rajpal Yadav says he never cried in front of the court: ‘People running their shops by misrepresenting facts’",
+   "human": 2,
+   "judge": 1
+  },
+  {
+   "pair_id": "p16",
+   "query": "how did property owners' outbuilding affect train service disruptions after heavy rain",
+   "title": "Historic Fremont Theatre in SLO temporarily closes amid ongoing storm damage concerns",
+   "human": 1,
+   "judge": 0
+  },
+  {
+   "pair_id": "p17",
+   "query": "how did property owners' outbuilding affect train service disruptions after heavy rain",
+   "title": "Malahide property owners dispute claim they caused embankment to collapse on to rail line",
+   "human": 1,
+   "judge": 2
+  },
+  {
+   "pair_id": "p18",
+   "query": "Arizona basketball Big 12 champion",
+   "title": "Kansas vs Arizona State College Basketball Prediction, Odds, Picks, Best Bets for March 3",
+   "human": 2,
+   "judge": 0
+  },
+  {
+   "pair_id": "p20",
+   "query": "What fraud allegations does Rajpal Yadav face and why did he surrender?",
+   "title": "Sonu Sood breaks silence after Rajpal Yadav rejects his public plea for help: ‘Didn’t say he needs work’",
+   "human": 2,
+   "judge": 1
+  },
+  {
+   "pair_id": "p23",
+   "query": "Trey Hendrickson free agency Panthers defensive end",
+   "title": "Trey Hendrickson's best free agency destination is plain as day to see",
+   "human": 2,
+   "judge": 1
+  },
+  {
+   "pair_id": "p26",
+   "query": "Why is this courtroom drama about sexual assault gaining critical acclaim from actors?",
+   "title": "Vanchana OTT Release Date: When and Where to Watch This Tamil Courtroom Crime Drama",
+   "human": 1,
+   "judge": 0
+  },
+  {
+   "pair_id": "p27",
+   "query": "Prince Edward Sophie royal family crisis support",
+   "title": "Prince William, Princess Anne & Duchess Sophie quietly wave goodbye to Royal friend",
+   "human": 2,
+   "judge": 1
+  },
+  {
+   "pair_id": "p29",
+   "query": "Devon food drink business awards entry applications",
+   "title": "Tamar Valley tourism drive begins with launch of new website",
+   "human": 0,
+   "judge": 1
+  }
+ ]
+}

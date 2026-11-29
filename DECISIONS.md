@@ -308,3 +308,13 @@ Format: proposed / decided / why / result.
   - **Changes:** 7 of the user's labels were revised as labelling errors, written to `label_sheet_reconciled.csv` (originals kept in `label_sheet_graded.csv` and noted per row). p11, p16, p18, p06 and p26 → 0; p03 and p27 → 1.
   - **Reconciled agreement:** exact 77%, binary 93%, quadratic kappa 0.84.
   - **These figures are not blind:** labels revised after seeing the judge's answers move toward it. **The blind figures (77% binary, kappa 0.55) remain the headline.** The reconciled figures show that most disagreements were human labelling errors, not judge errors. The remaining 7 disagreements are mostly the judge requiring the specific aspect (human 2 vs judge 1).
+
+## ADR-023 — Shareable eval artifacts
+- **Decided** (user):
+  - **Commit** `eval_artifacts/`, produced by `python -m newssearch.eval.export_artifacts`: queries, qrels, pools, runs (doc_id rankings), scores, benchmarks, human labels, and article titles / host / date for the referenced doc_ids.
+  - **Never committed:** article text or excerpts, judge prompts, the LLM cache, judge reasons (free text that can paraphrase articles), or URLs.
+- **Why:** reviewers can re-score and audit every number without redistributing publisher text.
+- **Result:**
+  - 45 files, 2.3 MB.
+  - The automatic scan (forbidden keys, strings over 400 chars) passed.
+  - An independent check of 5,801 article-body snippets against the export found 1 match, which was another article's headline quoted inside a body (a title, so allowed).

@@ -1,0 +1,62 @@
+{
+ "health": {
+  "status": "ok",
+  "docs": 275723,
+  "corpus_sha256": "2732fd28c5b7957669537defb8b3a610d073477bf73f5d9183b7f69dfc065a33",
+  "retriever": "bm25",
+  "reranker": "flashrank:ms-marco-MiniLM-L-12-v2",
+  "bm25": {
+   "k1": 1.5,
+   "b": 0.75,
+   "title_boost": 2,
+   "stem": true
+  }
+ },
+ "k": 10,
+ "client_timeout_s": 10.0,
+ "levels": [
+  {
+   "concurrency": 1,
+   "requests": 120,
+   "outcomes": {
+    "ok": 120
+   },
+   "timeout_rate": 0.0,
+   "error_rate": 0.0,
+   "throughput_rps": 2.0,
+   "p50_ms": 470.7,
+   "p95_ms": 702.3,
+   "mean_ms": 499.1,
+   "wall_s": 59.9
+  },
+  {
+   "concurrency": 4,
+   "requests": 120,
+   "outcomes": {
+    "ok": 120
+   },
+   "timeout_rate": 0.0,
+   "error_rate": 0.0,
+   "throughput_rps": 2.93,
+   "p50_ms": 1337.1,
+   "p95_ms": 1659.2,
+   "mean_ms": 1352.3,
+   "wall_s": 40.9
+  },
+  {
+   "concurrency": 8,
+   "requests": 120,
+   "outcomes": {
+    "ok": 1,
+    "server_timeout": 119
+   },
+   "timeout_rate": 0.9917,
+   "error_rate": 0.0,
+   "throughput_rps": 0.03,
+   "p50_ms": 1824.6,
+   "p95_ms": 1824.6,
+   "mean_ms": 1824.6,
+   "wall_s": 30.6
+  }
+ ]
+}

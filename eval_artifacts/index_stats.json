@@ -1,0 +1,12 @@
+{
+ "docs": 275723,
+ "vocab": 530877,
+ "build_s": 65.5,
+ "corpus_sha256": "2732fd28c5b7957669537defb8b3a610d073477bf73f5d9183b7f69dfc065a33",
+ "bm25": {
+  "k1": 1.5,
+  "b": 0.75,
+  "title_boost": 2,
+  "stem": true
+ }
+}

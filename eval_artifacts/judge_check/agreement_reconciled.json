@@ -1,0 +1,74 @@
+{
+ "n_labeled": 30,
+ "exact_agreement": 0.7666666666666667,
+ "binary_agreement": 0.9333333333333333,
+ "quadratic_kappa": 0.8444444444444444,
+ "confusion_rows_human_2_1_0_cols_judge_2_1_0": [
+  [
+   9,
+   4,
+   0
+  ],
+  [
+   1,
+   4,
+   0
+  ],
+  [
+   0,
+   2,
+   10
+  ]
+ ],
+ "disagreements": [
+  {
+   "pair_id": "p02",
+   "query": "Trey Hendrickson free agency Panthers defensive end",
+   "title": "3 perfect Trey Hendrickson destinations after Bengals pass on franchise tag",
+   "human": 2,
+   "judge": 1
+  },
+  {
+   "pair_id": "p10",
+   "query": "how does suggesting a spouse quit work to become a full-time parent affect the relationship",
+   "title": "“I Messed Up”: Man Convinced Wife’s Life Would Be Harder Without Him, But It’s The Other Way Around",
+   "human": 0,
+   "judge": 1
+  },
+  {
+   "pair_id": "p13",
+   "query": "What fraud allegations does Rajpal Yadav face and why did he surrender?",
+   "title": "Rajpal Yadav says he never cried in front of the court: ‘People running their shops by misrepresenting facts’",
+   "human": 2,
+   "judge": 1
+  },
+  {
+   "pair_id": "p17",
+   "query": "how did property owners' outbuilding affect train service disruptions after heavy rain",
+   "title": "Malahide property owners dispute claim they caused embankment to collapse on to rail line",
+   "human": 1,
+   "judge": 2
+  },
+  {
+   "pair_id": "p20",
+   "query": "What fraud allegations does Rajpal Yadav face and why did he surrender?",
+   "title": "Sonu Sood breaks silence after Rajpal Yadav rejects his public plea for help: ‘Didn’t say he needs work’",
+   "human": 2,
+   "judge": 1
+  },
+  {
+   "pair_id": "p23",
+   "query": "Trey Hendrickson free agency Panthers defensive end",
+   "title": "Trey Hendrickson's best free agency destination is plain as day to see",
+   "human": 2,
+   "judge": 1
+  },
+  {
+   "pair_id": "p29",
+   "query": "Devon food drink business awards entry applications",
+   "title": "Tamar Valley tourism drive begins with launch of new website",
+   "human": 0,
+   "judge": 1
+  }
+ ]
+}

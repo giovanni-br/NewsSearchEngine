@@ -1,0 +1,57 @@
+{
+ "cpu_count": 16,
+ "onnxruntime": "1.32.0",
+ "max_chars": 2000,
+ "max_length": 512,
+ "corpus_sha256": "2732fd28c5b7957669537defb8b3a610d073477bf73f5d9183b7f69dfc065a33",
+ "rows": [
+  {
+   "model": "ms-marco-MiniLM-L-12-v2",
+   "depth": 10,
+   "n": 60,
+   "p50_ms": 498.1,
+   "p95_ms": 596.8,
+   "mean_ms": 507.8
+  },
+  {
+   "model": "ms-marco-MiniLM-L-12-v2",
+   "depth": 20,
+   "n": 60,
+   "p50_ms": 1104.8,
+   "p95_ms": 1483.4,
+   "mean_ms": 1142.8
+  },
+  {
+   "model": "ms-marco-MiniLM-L-12-v2",
+   "depth": 50,
+   "n": 60,
+   "p50_ms": 2874.2,
+   "p95_ms": 3146.5,
+   "mean_ms": 2825.9
+  },
+  {
+   "model": "ms-marco-TinyBERT-L-2-v2",
+   "depth": 10,
+   "n": 60,
+   "p50_ms": 42.6,
+   "p95_ms": 70.4,
+   "mean_ms": 43.5
+  },
+  {
+   "model": "ms-marco-TinyBERT-L-2-v2",
+   "depth": 20,
+   "n": 60,
+   "p50_ms": 54.7,
+   "p95_ms": 68.8,
+   "mean_ms": 55.1
+  },
+  {
+   "model": "ms-marco-TinyBERT-L-2-v2",
+   "depth": 50,
+   "n": 60,
+   "p50_ms": 156.5,
+   "p95_ms": 198.0,
+   "mean_ms": 161.2
+  }
+ ]
+}
