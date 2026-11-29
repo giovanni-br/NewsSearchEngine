@@ -19,6 +19,7 @@ from newssearch.api.service import SearchService, ServiceConfig
 from newssearch.index.bm25 import BM25Index, file_sha256
 from newssearch.index.docstore import DocStore
 from newssearch.rerank.base import IdentityReranker, Reranker
+from newssearch.rerank.freshness import FreshnessConfig
 from newssearch.retrieve.bm25 import BM25Retriever
 
 
@@ -34,6 +35,8 @@ class ApiSettings:
     rerank_max_length: int = 256  # ADR-013
     rerank_concurrency: int = 2  # ADR-020
     rerank_queue_wait_s: float = 0.3
+    freshness_alpha: float = 1.0  # 1.0 = off; tuned on temporal dev (ADR-024)
+    freshness_half_life_days: float = 1.0
 
     @classmethod
     def from_env(cls) -> ApiSettings:
@@ -49,6 +52,10 @@ class ApiSettings:
             model_dir=Path(env("NEWS_MODEL_DIR", str(d.model_dir))),
             rerank_max_length=int(env("NEWS_RERANK_MAX_LENGTH", str(d.rerank_max_length))),
             rerank_concurrency=int(env("NEWS_RERANK_CONCURRENCY", str(d.rerank_concurrency))),
+            freshness_alpha=float(env("NEWS_FRESHNESS_ALPHA", str(d.freshness_alpha))),
+            freshness_half_life_days=float(
+                env("NEWS_FRESHNESS_HALF_LIFE_DAYS", str(d.freshness_half_life_days))
+            ),
             rerank_queue_wait_s=float(env("NEWS_RERANK_QUEUE_WAIT_S", str(d.rerank_queue_wait_s))),
         )
 
@@ -79,6 +86,7 @@ def build_service(s: ApiSettings) -> SearchService:
             s.rerank_depth,
             rerank_concurrency=s.rerank_concurrency,
             rerank_queue_wait_s=s.rerank_queue_wait_s,
+            freshness=FreshnessConfig(s.freshness_alpha, s.freshness_half_life_days),
         ),
         corpus_sha256=sha,
     )

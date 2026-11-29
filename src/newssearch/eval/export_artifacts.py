@@ -20,7 +20,7 @@ from typing import Any
 
 from newssearch.index.docstore import DocStore
 
-SPLITS = ["dev", "dev_hard", "test", "test_hard"]
+SPLITS = ["dev", "dev_hard", "test", "test_hard", "dev_temporal", "test_temporal"]
 FORBIDDEN_KEYS = {"text", "body", "source_lead", "lead", "reason", "judge_reason", "user", "system"}
 MAX_STR = 400  # longer strings would suggest free text / excerpts
 
@@ -76,7 +76,12 @@ def export(data_dir: Path, out: Path) -> list[Path]:
                         doc_ids |= set(v)
                 _write(out / name.split("_")[0] / name, obj)
         for p in sorted((ev / "runs").glob(f"{split}_*.json")):
-            if p.stem.removeprefix(f"{split}_") in ("bm25", "bm25+flashrank"):
+            if split in ("dev", "test") and p.stem.removeprefix(f"{split}_").startswith(
+                ("hard_", "temporal_")
+            ):
+                continue  # belongs to the dev_hard / dev_temporal split
+            name = p.stem.removeprefix(f"{split}_")
+            if name in ("bm25", "bm25+flashrank") or name.startswith("fresh_"):
                 run = json.loads(p.read_text())
                 run["system_name"] = run.pop("system")  # "system" is reserved for prompts
                 for ranking in run["rankings"].values():

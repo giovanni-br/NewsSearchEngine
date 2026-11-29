@@ -62,6 +62,19 @@ Test results were scored once with the frozen config. Values are nDCG@10 with 95
 - **Recall@100:** 0.974 for both systems, a pool artifact.
 - **judged@10:** 1.0.
 
+### Freshness (temporal slice, ADR-024)
+
+- **When it applies:** only when a keyword router detects temporal intent (latest, recent, today, this week, update, …). It fires on 0 of the 140 non-temporal eval queries.
+- **How it ranks:** the reranked top 20 is re-ordered by `0.8 · relevance + 0.2 · 0.5^(age_days / 1)`, where age is measured from the query time `as_of`. Articles published after `as_of` are never returned.
+- **Judging:** 20 test queries, graded by a time-aware judge that sees each publish date and the query time.
+
+| system | nDCG@10 | mean age@10 | Fresh@10 |
+|---|---|---|---|
+| BM25 + FlashRank | 0.888 [0.847, 0.925] | 1.15 d | 0.40 |
+| + freshness blend | **0.927 [0.898, 0.953]** | **0.78 d** | **0.54** |
+
+The paired difference is **+0.039 [+0.003, +0.077]**. The blend settings were chosen on dev_temporal before test was run.
+
 ### Latency and cost
 
 - **Single request,** end to end over HTTP on 16 vCPU: BM25 only takes 5.5 ms p50 and 7.3 ms p95. BM25 + FlashRank takes 308 ms p50 and 378 ms p95.
@@ -87,6 +100,7 @@ Test results were scored once with the frozen config. Values are nDCG@10 with 95
 ## Known limitations / next steps
 
 - **RRF:** fusing BM25 with a dense retriever (`bge-small`, k ∈ {10, 30, 60, 100}) is deferred (ADR-003).
+- **Freshness:** dates are only accurate to the day, and the keyword router misses implicit temporal intent. Dev temporal queries could only have ages of 0–1 days (ADR-024).
 - **Near-duplicates:** detection is deferred. Syndicated variants still crowd the top 10.
 - **English only,** for 5 days of news.
 - **Judge quality:** on 30 human-labelled pairs, the blind result is 77% binary agreement and quadratic kappa 0.55 [0.28, 0.76]. After the human reconciled their own labelling errors (not blind) it is 93% and 0.84. The remaining disagreements are the judge being stricter, at the level of the specific aspect rather than the topic (ADR-022).

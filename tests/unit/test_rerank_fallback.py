@@ -28,6 +28,9 @@ class FakeStore:
     def get(self, doc_id: str) -> Doc:
         return DOCS[doc_id]
 
+    def max_publish_date(self) -> date:
+        return max(d.publish_date for d in DOCS.values())
+
     def __len__(self) -> int:
         return len(DOCS)
 
@@ -45,6 +48,13 @@ class BlockingReverseReranker:
         self.started.release()
         self.release.wait(5)
         return list(reversed(hits))
+
+
+class RaisingReranker:
+    name = "broken-rerank"
+
+    def rerank(self, query: str, hits: Sequence[Hit], docs: Sequence[Doc]) -> list[Hit]:
+        raise RuntimeError("model unavailable")
 
 
 def _svc(reranker: object, **cfg: float) -> SearchService:
@@ -99,3 +109,9 @@ def test_skips_rerank_when_deadline_is_too_close() -> None:
 
 def test_identity_reranker_reports_not_reranked() -> None:
     assert not _svc(IdentityReranker()).search(REQ).reranked
+
+
+def test_reranker_exception_falls_back_to_retriever_order() -> None:
+    resp = _svc(RaisingReranker()).search(REQ)
+    assert not resp.reranked
+    assert _ids(resp) == ["a", "b", "c"]

@@ -48,7 +48,7 @@ def mrr_at_k(ranking: Sequence[str], judgments: Mapping[str, int], k: int) -> fl
 
 def judged_at_k(ranking: Sequence[str], judgments: Mapping[str, int], k: int) -> float:
     top = ranking[:k]
-    return sum(d in judgments for d in top) / k if top else 0.0
+    return sum(d in judgments for d in top) / k if k > 0 else 0.0
 
 
 METRICS = {"ndcg": ndcg_at_k, "recall": recall_at_k, "mrr": mrr_at_k, "judged": judged_at_k}

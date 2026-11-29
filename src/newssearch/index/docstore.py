@@ -27,6 +27,11 @@ class DocStore:
         self._table = pq.read_table(path, columns=COLUMNS)
         self._row = {d: i for i, d in enumerate(self._table["doc_id"].to_pylist())}
 
+    def max_publish_date(self) -> date:
+        import pyarrow.compute as pc
+
+        return date.fromisoformat(str(pc.max(self._table["publish_date"])))
+
     def __len__(self) -> int:
         return int(self._table.num_rows)
 

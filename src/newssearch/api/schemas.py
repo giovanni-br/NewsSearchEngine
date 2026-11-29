@@ -14,6 +14,11 @@ class SearchRequest(BaseModel):
     k: int = Field(default=10, ge=1, le=50)
     date_from: date | None = Field(default=None, description="inclusive, on publish date")
     date_to: date | None = Field(default=None, description="inclusive, on publish date")
+    as_of: date | None = Field(
+        default=None,
+        description="query time (end of this day). Articles published later are excluded and "
+        "freshness is measured from it. Default: the newest publish date in the index.",
+    )
 
     @model_validator(mode="after")
     def _check(self) -> SearchRequest:
@@ -40,6 +45,10 @@ class SearchResponse(BaseModel):
     results: list[SearchResult]
     retriever: str
     reranker: str
+    freshness_applied: bool = Field(
+        default=False, description="true if the query had temporal intent and the blend ran"
+    )
+    as_of: date | None = None
     reranked: bool = Field(
         description="true if the reranker ordered these results; false if BM25 order was "
         "served (reranker off, busy, or not enough time left)"

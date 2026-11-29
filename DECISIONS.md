@@ -318,3 +318,35 @@ Format: proposed / decided / why / result.
   - 45 files, 2.3 MB.
   - The automatic scan (forbidden keys, strings over 400 chars) passed.
   - An independent check of 5,801 article-body snippets against the export found 1 match, which was another article's headline quoted inside a body (a title, so allowed).
+
+## ADR-024 — Freshness: temporal-intent router + relevance × freshness blend, temporal slice
+- **Proposed** (user): compare against freshness, using exponential decay triggered by temporal terms and a linear combination with relevance, plus a temporal evaluation slice. The budget was raised to $15.
+- **Decided:**
+  - **Router** (`retrieve/temporal.py`): a pure regex over temporal terms (latest, recent, today, this week, breaking, update, current, now, …). "new" and "just" are excluded: "new" fired 7/140 on existing queries, all false positives ("New York"). After the change the router fires on **0/140** non-temporal eval queries.
+  - **Blend** (`rerank/freshness.py`): `final = α·minmax(relevance) + (1−α)·0.5^(age/half_life)`. It reorders the reranked top 20 only, and only when the router fires.
+  - **Query time:** the API takes `as_of` (default: the newest indexed day). Articles after `as_of` are always excluded. The response carries `freshness_applied` and `as_of`.
+  - **Temporal slice** (`querygen-temporal-v1`): 20 dev (sources Mar 3) + 20 test (Mar 5–6), with as_of = the source's publish day. Sources must have ≥ 2 earlier lexically close articles. Rules are checked in code: no dates, no headline copy, ≤ 12 words, router must fire. Cost $0.09.
+  - **Time-aware judge** (`judge-temporal-v1`): the judge sees the query time and each article's publish date; grade 2 = relevant **and** the latest state.
+  - **Pool:** BM25 top 10 ∪ FlashRank top 20 ∪ source. This covers every blend config, so judged@10 = 1 by construction.
+  - **Judge-free freshness metrics:** mean age@10 and Fresh@10 (share of the top 10 published on the as_of day).
+  - **Grid on dev:** α ∈ {0.8, 0.6, 0.4} × half-life ∈ {1, 2} days.
+  - **Selection rule** (as in ADR-003): the highest nDCG@10 among configs whose paired CI vs FlashRank excludes 0 → **α = 0.8, half-life 1 day**, frozen in `config/frozen.env` before test.
+- **Result:**
+
+  | split | system | nDCG@10 | age@10 | Fresh@10 | Δ nDCG vs FlashRank |
+  |---|---|---|---|---|---|
+  | dev_temporal (20) | BM25 + FlashRank | 0.902 [0.858, 0.945] | 0.39 d | 0.61 | – |
+  | dev_temporal (20) | blend α 0.8, h 1 | 0.931 [0.897, 0.960] | 0.27 d | 0.73 | +0.028 [+0.005, +0.057] |
+  | test_temporal (20) | BM25 | 0.878 [0.822, 0.928] | 1.12 d | 0.40 | −0.010 [−0.045, +0.020] |
+  | test_temporal (20) | BM25 + FlashRank | 0.888 [0.847, 0.925] | 1.15 d | 0.40 | – |
+  | test_temporal (20) | **blend α 0.8, h 1** | **0.927 [0.898, 0.953]** | **0.78 d** | **0.54** | **+0.039 [+0.003, +0.077]** |
+
+  - **Dev grid:** every blend beat FlashRank (+0.015 to +0.029), but only the α = 0.8 configs were significant. Picking 1 of 6 makes the dev numbers optimistic; the test result is the honest one.
+  - **Added latency:** the blend costs microseconds; latency is the FlashRank path.
+  - **Judging cost:** $1.26 dev + $1.27 test. Cumulative LLM spend $9.64 of the $15 budget.
+- **Caveats:**
+  1. Dev ages are only 0 or 1 day (as_of Mar 3, corpus starts Mar 2), while test allows up to 4. The weak dev signal still transferred.
+  2. `publish_date` has day granularity, so freshness ranks whole days.
+  3. About 7 of the 20 dev temporal queries are about the Iran–Israel war, the dominant developing story of that week.
+  4. The time-aware rubric is a different prompt, so its nDCG is comparable only within the temporal slice.
+  5. The router is keyword-based: it misses implicit temporal intent ("Iran ceasefire talks") and can fire on idioms.

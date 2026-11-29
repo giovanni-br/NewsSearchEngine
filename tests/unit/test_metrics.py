@@ -39,6 +39,7 @@ def test_recall_mrr_judged() -> None:
     assert mrr_at_k(["x", "c", "b"], J, 10) == pytest.approx(1 / 3)
     assert mrr_at_k(["x"], J, 10) == 0.0
     assert judged_at_k(["a", "x", "c", "y"], J, 4) == 0.5
+    assert judged_at_k(["a"], J, 10) == 0.1
 
 
 def test_per_query_missing_run_scores_zero() -> None:
