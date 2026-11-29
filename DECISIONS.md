@@ -327,7 +327,7 @@ Format: proposed / decided / why / result.
   - **Query time:** the API takes `as_of` (default: the newest indexed day). Articles after `as_of` are always excluded. The response carries `freshness_applied` and `as_of`.
   - **Temporal slice** (`querygen-temporal-v1`): 20 dev (sources Mar 3) + 20 test (Mar 5–6), with as_of = the source's publish day. Sources must have ≥ 2 earlier lexically close articles. Rules are checked in code: no dates, no headline copy, ≤ 12 words, router must fire. Cost $0.09.
   - **Time-aware judge** (`judge-temporal-v1`): the judge sees the query time and each article's publish date; grade 2 = relevant **and** the latest state.
-  - **Pool:** BM25 top 10 ∪ FlashRank top 20 ∪ source. This covers every blend config, so judged@10 = 1 by construction.
+  - **Pool:** BM25 top 10 ∪ FlashRank top 20 ∪ source. This covers every blend config (proved by `test_temporal_pool_contains_every_blend_top10`). The measured judged@10 is 1.000 for all 11 temporal runs, and no query returns fewer than 10 results. Note that 1.0 is expected for systems that were pooled, so it is a sanity check, not evidence that the qrels are complete.
   - **Judge-free freshness metrics:** mean age@10 and Fresh@10 (share of the top 10 published on the as_of day).
   - **Grid on dev:** α ∈ {0.8, 0.6, 0.4} × half-life ∈ {1, 2} days.
   - **Selection rule** (as in ADR-003): the highest nDCG@10 among configs whose paired CI vs FlashRank excludes 0 → **α = 0.8, half-life 1 day**, frozen in `config/frozen.env` before test.
@@ -342,7 +342,7 @@ Format: proposed / decided / why / result.
   | test_temporal (20) | **blend α 0.8, h 1** | **0.927 [0.898, 0.953]** | **0.78 d** | **0.54** | **+0.039 [+0.003, +0.077]** |
 
   - **Dev grid:** every blend beat FlashRank (+0.015 to +0.029), but only the α = 0.8 configs were significant. Picking 1 of 6 makes the dev numbers optimistic; the test result is the honest one.
-  - **Added latency:** the blend costs microseconds; latency is the FlashRank path.
+  - **Added latency** (measured from the runs): median 22 µs (dev) and 63 µs (test), max 80 µs. Latency is dominated by the FlashRank path.
   - **Judging cost:** $1.26 dev + $1.27 test. Cumulative LLM spend $9.64 of the $15 budget.
 - **Caveats:**
   1. Dev ages are only 0 or 1 day (as_of Mar 3, corpus starts Mar 2), while test allows up to 4. The weak dev signal still transferred.
@@ -350,3 +350,21 @@ Format: proposed / decided / why / result.
   3. About 7 of the 20 dev temporal queries are about the Iran–Israel war, the dominant developing story of that week.
   4. The time-aware rubric is a different prompt, so its nDCG is comparable only within the temporal slice.
   5. The router is keyword-based: it misses implicit temporal intent ("Iran ceasefire talks") and can fire on idioms.
+
+## ADR-025 — Regression tests and coverage gate for freshness and serving
+- **Proposed** (user): the judged@10 claim and the freshness config were overstated (asserted, not tested), and the freshness module had no API integration or coverage tests.
+- **Decided:**
+  - **Validation:** `FreshnessConfig` rejects α outside [0, 1] and half-life ≤ 0 (the user's validation was kept; a duplicate was removed).
+  - **Pure helpers:** `service_config()` (settings → pipeline config) and `temporal_pool()`.
+  - **Regression tests:**
+    - blend edge cases: empty, single hit, α = 0, huge half-life, future-dated docs, only-reorders;
+    - pool completeness for every grid config;
+    - judged@k edges: short ranking, empty, k = 0;
+    - **the frozen config yields α = 0.8 and half-life 1 d in the service**, while the default leaves the blend off;
+    - every key in `config/frozen.env` is read by the code, which catches typos that would silently fall back to defaults.
+  - **API integration tests:** a temporal query with `as_of` turns the blend on and excludes future articles; a non-temporal query leaves it off; an invalid `as_of` gives 422; the blend is off by default; a timeout gives 504; an unknown reranker fails at startup.
+  - **Coverage gate in CI** (`pytest-cov` 6.0.0): serving + core-logic modules (api, retrieve, freshness, dedup, clean, BM25 index, metrics) must be ≥ 95%. Eval/LLM scripts and CLIs are excluded from the gate.
+- **Result:**
+  - 121 tests pass (unit + e2e + smoke).
+  - Gated coverage is 98%; `freshness.py` and `temporal.py` are at 100%.
+  - The remaining misses are the FlashRank build branch, covered only inside the Docker image by the baked-model e2e test.

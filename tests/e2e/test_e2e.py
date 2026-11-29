@@ -109,3 +109,44 @@ def test_search_with_baked_flashrank_model(data_dir: Path) -> None:
         body = r.json()
         assert body["reranker"] == "flashrank:ms-marco-MiniLM-L-12-v2"
         assert body["results"][0]["doc_id"] == "nba_ap"
+
+
+def test_api_freshness_with_as_of(data_dir: Path) -> None:
+    """API integration: temporal query + as_of -> blend on, no article after as_of;
+    the same query without temporal intent -> blend off."""
+    with TestClient(create_app(ApiSettings(data_dir=data_dir, freshness_alpha=0.8))) as c:
+        body = {"query": "latest Iran oil markets earthquake Japan", "as_of": "2026-03-05"}
+        r = c.post("/v1/search", json=body).json()
+        assert r["freshness_applied"] is True and r["as_of"] == "2026-03-05"
+        assert r["results"] and all(x["published_at"] <= "2026-03-05" for x in r["results"])
+        assert "quake" not in {x["doc_id"] for x in r["results"]}  # published 2026-03-06
+        plain = c.post("/v1/search", json={**body, "query": "Iran oil markets"}).json()
+        assert plain["freshness_applied"] is False
+        bad = c.post("/v1/search", json={"query": "x", "as_of": "not-a-date"})
+        assert bad.status_code == 422
+
+
+def test_api_freshness_off_by_default(client: TestClient) -> None:
+    r = client.post("/v1/search", json={"query": "latest Iran oil markets"}).json()
+    assert r["freshness_applied"] is False and r["as_of"] == "2026-03-06"
+
+
+def test_timeout_returns_504(data_dir: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    import time as _time
+
+    from newssearch.api.service import SearchService
+
+    def slow(self: SearchService, req: object, deadline: float | None = None) -> None:
+        _time.sleep(0.5)
+
+    with TestClient(create_app(ApiSettings(data_dir=data_dir, timeout_s=0.05))) as c:
+        monkeypatch.setattr(SearchService, "search", slow)
+        assert c.post("/v1/search", json={"query": "x"}).status_code == 504
+
+
+def test_unknown_reranker_fails_at_startup(data_dir: Path) -> None:
+    with (
+        pytest.raises(ValueError, match="unknown reranker"),
+        TestClient(create_app(ApiSettings(data_dir=data_dir, reranker="nope"))),
+    ):
+        pass

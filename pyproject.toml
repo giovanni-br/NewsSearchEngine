@@ -22,6 +22,7 @@ dev = [
     "ruff==0.8.4",
     "mypy==1.14.1",
     "httpx==0.28.1",
+    "pytest-cov==6.0.0",
 ]
 
 [build-system]
@@ -60,3 +61,22 @@ ignore_missing_imports = true
 [[tool.mypy.overrides]]
 module = ["onnxruntime", "onnxruntime.*"]
 ignore_missing_imports = true
+
+[tool.coverage.run]
+source = ["newssearch"]
+
+[tool.coverage.report]
+# Gate only the serving + core-logic modules; eval/LLM scripts and CLIs are excluded.
+include = [
+    "src/newssearch/api/*",
+    "src/newssearch/ingest/dedup.py",
+    "src/newssearch/ingest/clean.py",
+    "src/newssearch/index/bm25.py",
+    "src/newssearch/retrieve/*",
+    "src/newssearch/rerank/base.py",
+    "src/newssearch/rerank/freshness.py",
+    "src/newssearch/eval/metrics.py",
+]
+omit = ["src/newssearch/api/__init__.py"]
+fail_under = 95
+show_missing = true

@@ -94,7 +94,7 @@ The paired difference is **+0.039 [+0.003, +0.077]**. The blend settings were ch
   - Unit tests for dedup, cleaning, metrics, BM25, snippets, query rules, the LLM cache / cost guard, review edits and reranker admission control.
   - An E2E test: fixture → ingest → index → API.
   - A deterministic eval smoke test with a quality floor.
-- **CI (GitHub Actions):** ruff, mypy strict, tests, the eval smoke test, and a Docker build that runs the E2E test inside the image with `--network none`. The runtime image is tagged with the git SHA and checked to run as non-root. CI makes no paid API calls.
+- **CI (GitHub Actions):** ruff, mypy strict, tests with a coverage gate (≥ 95% on the serving and core-logic modules, currently 98%), the eval smoke test, and a Docker build that runs the E2E test inside the image with `--network none`. The runtime image is tagged with the git SHA and checked to run as non-root. CI makes no paid API calls.
 - **Docker:** one image with dependencies pinned by `uv.lock`, the reranker model baked in at build time, and a non-root user. Compose runs the API service plus the ingest one-shot job, which share the index volume.
 
 ## Known limitations / next steps

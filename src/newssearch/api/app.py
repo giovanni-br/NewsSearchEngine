@@ -73,6 +73,17 @@ def build_reranker(s: ApiSettings) -> Reranker:
     raise ValueError(f"unknown reranker {s.reranker!r}")
 
 
+def service_config(s: ApiSettings) -> ServiceConfig:
+    """Settings -> pipeline config (pure; regression-tested against config/frozen.env)."""
+    return ServiceConfig(
+        s.retrieve_depth,
+        s.rerank_depth,
+        rerank_concurrency=s.rerank_concurrency,
+        rerank_queue_wait_s=s.rerank_queue_wait_s,
+        freshness=FreshnessConfig(s.freshness_alpha, s.freshness_half_life_days),
+    )
+
+
 def build_service(s: ApiSettings) -> SearchService:
     corpus = s.data_dir / "corpus" / "articles.parquet"
     sha = file_sha256(corpus)
@@ -81,13 +92,7 @@ def build_service(s: ApiSettings) -> SearchService:
         retriever=BM25Retriever(index),
         reranker=build_reranker(s),
         store=DocStore(corpus),
-        cfg=ServiceConfig(
-            s.retrieve_depth,
-            s.rerank_depth,
-            rerank_concurrency=s.rerank_concurrency,
-            rerank_queue_wait_s=s.rerank_queue_wait_s,
-            freshness=FreshnessConfig(s.freshness_alpha, s.freshness_half_life_days),
-        ),
+        cfg=service_config(s),
         corpus_sha256=sha,
     )
 

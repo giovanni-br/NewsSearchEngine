@@ -57,6 +57,21 @@ def _ev(data_dir: Path) -> Path:
 
 
 # ---------------------------------------------------------------- run
+def temporal_pool(
+    bm25: dict[str, list[str]],
+    reranked: dict[str, list[str]],
+    sources: dict[str, str],
+    bm25_depth: int = 10,
+    head_depth: int = RERANK_DEPTH,
+) -> dict[str, list[str]]:
+    """BM25 top-10 U reranked head U source. A blend only reorders the reranked head, so
+    every blend config's top-10 lies inside this pool (tested)."""
+    return {
+        q: sorted({src} | set(bm25[q][:bm25_depth]) | set(reranked[q][:head_depth]))
+        for q, src in sources.items()
+    }
+
+
 def run(data_dir: Path, split: str) -> None:
     from newssearch.api.app import ApiSettings
     from newssearch.rerank.flashrank import FlashRankReranker
@@ -113,14 +128,11 @@ def run(data_dir: Path, split: str) -> None:
                 {"system": name, "rankings": r, "latency_ms": lat, "corpus_sha256": sha}, indent=1
             )
         )
-    pool = {
-        q["qid"]: sorted(
-            {q["source_doc_id"]}
-            | set(rankings["bm25"][q["qid"]][:10])
-            | set(rankings[BASELINE][q["qid"]][:RERANK_DEPTH])
-        )
-        for q in load_queries(data_dir, split)
-    }
+    pool = temporal_pool(
+        rankings["bm25"],
+        rankings[BASELINE],
+        {q["qid"]: q["source_doc_id"] for q in load_queries(data_dir, split)},
+    )
     (_ev(data_dir) / f"pool_{split}.json").write_text(json.dumps(pool, indent=1))
     sizes = [len(v) for v in pool.values()]
     print(
@@ -242,6 +254,7 @@ def score(data_dir: Path, split: str) -> dict[str, Any]:
     for name, run in runs.items():
         r = run["rankings"]
         ndcg[name] = per_query(r, qrels, "ndcg", 10)
+        judged = per_query(r, qrels, "judged", 10)
         ages, fresh = [], []
         for qid in sorted(qrels):
             as_of = to_day(date.fromisoformat(queries[qid]["as_of"]))
@@ -253,6 +266,9 @@ def score(data_dir: Path, split: str) -> dict[str, Any]:
             "ndcg@10": vars_ci(list(ndcg[name].values())),
             "mean_age_days@10": vars_ci(ages),
             "fresh@10": vars_ci(fresh),
+            # 1.0 is expected for pooled systems (pool built from their tops): a sanity
+            # check, not evidence of completeness.
+            "judged@10": statistics.fmean(judged.values()),
             "latency_p50_ms": statistics.median(lat),
             "latency_p95_ms": lat[int(0.95 * (len(lat) - 1))],
         }
@@ -300,7 +316,7 @@ def main() -> None:
             print(
                 f"{name:>18} nDCG@10={n['mean']:.3f} [{n['lo']:.3f},{n['hi']:.3f}]  "
                 f"age@10={a['mean']:.2f}d  fresh@10={f['mean']:.2f}  "
-                f"p50={s['latency_p50_ms']:.0f}ms{extra}"
+                f"judged@10={s['judged@10']:.2f}  p50={s['latency_p50_ms']:.0f}ms{extra}"
             )
 
 
